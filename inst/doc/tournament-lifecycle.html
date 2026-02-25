@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Tournament Lifecycle and Live Operations</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Tournament Lifecycle and Live
+Operations</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(bracketeer)</span></code></pre></div>
+<p>This guide is a function-discovery map for tournament operations.
+Every public function is shown in context so you know what it does, when
+to call it, and what you get back.</p>
+<hr />
+<div id="mental-model" class="section level2">
+<h2>Mental model</h2>
+<p>A tournament definition reads like a rulebook. Stage-type functions
+(<code>round_robin</code>, <code>single_elim</code>, <code>swiss</code>,
+…) are the <strong>verbs</strong> — pipe them onto
+<code>tournament()</code> or <code>spec()</code> to build the graph.</p>
+<p>A tournament runtime feels like a scoreboard. Noun functions
+(<code>matches</code>, <code>standings</code>,
+<code>stage_status</code>, <code>winner</code>, …) expose live state
+without mutating it.</p>
+<hr />
+</div>
+<div id="define" class="section level2">
+<h2>1) Define</h2>
+<div id="tournament-and-spec" class="section level3">
+<h3><code>tournament()</code> and <code>spec()</code></h3>
+<p><code>tournament(participants)</code> is the entry point for a live
+runtime. It returns a <code>tournament</code> object that you pipe stage
+verbs onto.</p>
+<p><code>spec()</code> is the entry point for a reusable blueprint
+without participants. It returns a <code>bracketeer_spec</code> object;
+use <code>build(spec, participants)</code> to materialize it later.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>teams <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="st">&quot;Team&quot;</span>, LETTERS[<span class="dv">1</span><span class="sc">:</span><span class="dv">16</span>])</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co"># ── Live tournament ───────────────────────────────────────────────────────────</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">tournament</span>(teams) <span class="sc">|&gt;</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co"># ── Blueprint / reusable spec ─────────────────────────────────────────────────</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>my_spec <span class="ot">&lt;-</span> <span class="fu">spec</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;finals&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span></code></pre></div>
+<p><code>tournament()</code> and <code>spec()</code> accept the same
+stage verbs. The difference is that <code>tournament()</code>
+materializes the first stage immediately while <code>spec()</code>
+defers everything to <code>build()</code>.</p>
+</div>
+<div id="stage-verbs" class="section level3">
+<h3>Stage verbs</h3>
+<p>Each stage verb adds one node to the tournament graph. The verb name
+is the format; the first argument is a unique stage ID.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Verb</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>round_robin(id, ...)</code></td>
+<td>All-play-all</td>
+</tr>
+<tr class="even">
+<td><code>single_elim(id, ...)</code></td>
+<td>Single-elimination bracket</td>
+</tr>
+<tr class="odd">
+<td><code>double_elim(id, ...)</code></td>
+<td>Double-elimination bracket</td>
+</tr>
+<tr class="even">
+<td><code>swiss(id, ...)</code></td>
+<td>Swiss-system</td>
+</tr>
+<tr class="odd">
+<td><code>two_leg(id, ...)</code></td>
+<td>Two-leg knockout</td>
+</tr>
+<tr class="even">
+<td><code>group_stage_knockout(id, ...)</code></td>
+<td>Combined group + knockout</td>
+</tr>
+</tbody>
+</table>
+<p>Every verb accepts two wiring parameters:</p>
+<ul>
+<li><code>from</code> — source stage ID (default
+<code>previous_stage()</code>).</li>
+<li><code>take</code> — routing selector (default: all participants from
+source).</li>
+</ul>
+</div>
+<div id="from-and-previous_stage" class="section level3">
+<h3><code>from =</code> and <code>previous_stage()</code></h3>
+<p>In a linear chain, <code>from</code> defaults to the immediately
+preceding stage. You never write it explicitly.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># These two are identical:</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">tournament</span>(teams) <span class="sc">|&gt;</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;finals&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">tournament</span>(teams) <span class="sc">|&gt;</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;finals&quot;</span>, <span class="at">from =</span> <span class="fu">previous_stage</span>(), <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span></code></pre></div>
+<p>For branching — two stages reading from the same source — you must
+name <code>from</code> explicitly:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">tournament</span>(teams) <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;championship&quot;</span>, <span class="at">from =</span> <span class="st">&quot;groups&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;consolation&quot;</span>,  <span class="at">from =</span> <span class="st">&quot;groups&quot;</span>, <span class="at">take =</span> <span class="fu">remaining</span>())</span></code></pre></div>
+</div>
+<div id="routing-helpers-take" class="section level3">
+<h3>Routing helpers (<code>take =</code>)</h3>
+<p>Pass a selector to <code>take =</code> to control who advances from
+the source stage.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">top_n</span>(<span class="dv">8</span>)               <span class="co"># top 8 by overall standings</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">bottom_n</span>(<span class="dv">4</span>)            <span class="co"># bottom 4</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">slice_range</span>(<span class="dv">5</span>, <span class="dv">8</span>)      <span class="co"># positions 5 through 8</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">remaining</span>()            <span class="co"># everyone not already consumed by a prior transition</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="fu">losers</span>()               <span class="co"># eliminated participants</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">filter_by</span>(<span class="cf">function</span>(df, ...) df[df<span class="sc">$</span>points <span class="sc">&gt;=</span> <span class="dv">6</span>, ])  <span class="co"># custom predicate</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co"># ── Per-group variants (require grouped source stage) ─────────────────────────</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">top_per_group</span>(<span class="dv">2</span>)       <span class="co"># top 2 from each group</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">bottom_per_group</span>(<span class="dv">1</span>)    <span class="co"># bottom 1 from each group</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="fu">slice_per_group</span>(<span class="dv">3</span>, <span class="dv">3</span>)  <span class="co"># 3rd place from each group</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="validate-spec-path" class="section level2">
+<h2>2) Validate (spec path)</h2>
+<p><code>validate(spec, n)</code> runs preflight feasibility checks
+before materializing anything.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>my_spec <span class="ot">&lt;-</span> <span class="fu">spec</span>() <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;finals&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">validate</span>(my_spec, <span class="at">n =</span> <span class="dv">16</span>)   <span class="co"># passes</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">validate</span>(my_spec, <span class="at">n =</span> <span class="dv">6</span>)    <span class="co"># fails — can&#39;t select top 8 from 6 teams</span></span></code></pre></div>
+<p>Errors are identifier-rich: they include stage IDs and participant
+counts. <code>build()</code> implicitly calls <code>validate()</code>
+before materializing.</p>
+<hr />
+</div>
+<div id="build-spec-path" class="section level2">
+<h2>3) Build (spec path)</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>my_spec <span class="ot">&lt;-</span> <span class="fu">spec</span>() <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;finals&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>trn <span class="ot">&lt;-</span> my_spec <span class="sc">|&gt;</span> <span class="fu">build</span>(teams)</span></code></pre></div>
+<p><code>build()</code> materializes the first stage immediately and
+leaves downstream stages in <code>&quot;blocked&quot;</code> state until
+transitions resolve.</p>
+<hr />
+</div>
+<div id="enter-results" class="section level2">
+<h2>4) Enter results</h2>
+<div id="result-single-match" class="section level3">
+<h3><code>result()</code> — single match</h3>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>trn <span class="ot">&lt;-</span> trn <span class="sc">|&gt;</span> <span class="fu">result</span>(<span class="st">&quot;groups&quot;</span>, <span class="at">match =</span> <span class="dv">1</span>, <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>))</span></code></pre></div>
+<ul>
+<li><code>stage</code> — stage ID.</li>
+<li><code>match</code> — match ID from <code>matches()</code>.</li>
+<li><code>score</code> — length-2+ numeric vector. For best-of series, a
+per-game score vector (e.g. <code>c(3, 1, 2, 0, 3)</code> for a 5-game
+series).</li>
+</ul>
+</div>
+<div id="results-batch-from-data-frame" class="section level3">
+<h3><code>results()</code> — batch from data frame</h3>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>results_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="at">match  =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">score1 =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">0</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">score2 =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>)</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>trn <span class="ot">&lt;-</span> trn <span class="sc">|&gt;</span> <span class="fu">results</span>(<span class="st">&quot;groups&quot;</span>, results_df)</span></code></pre></div>
+<p>Columns must be <code>match</code>, <code>score1</code>,
+<code>score2</code>. Batch entry triggers auto-advance when the final
+result completes the stage.</p>
+</div>
+<div id="auto-advance" class="section level3">
+<h3>Auto-advance</h3>
+<p>By default, entering the last match in a stage automatically
+materializes all downstream stages — no explicit <code>advance()</code>
+call needed.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># All group matches entered → finals stage materializes automatically.</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>group_ms <span class="ot">&lt;-</span> <span class="fu">matches</span>(trn, <span class="st">&quot;groups&quot;</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(group_ms))) {</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  trn <span class="ot">&lt;-</span> trn <span class="sc">|&gt;</span> <span class="fu">result</span>(<span class="st">&quot;groups&quot;</span>, <span class="at">match =</span> group_ms<span class="sc">$</span>id[i], <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>))</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>}</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="fu">stage_status</span>(trn)  <span class="co"># finals is now &quot;active&quot;</span></span></code></pre></div>
+</div>
+<div id="manual-advance-opt-in" class="section level3">
+<h3>Manual advance (opt-in)</h3>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">tournament</span>(teams, <span class="at">auto_advance =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="fu">round_robin</span>(<span class="st">&quot;groups&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;finals&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co"># ... enter results ...</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>trn <span class="ot">&lt;-</span> trn <span class="sc">|&gt;</span> <span class="fu">advance</span>(<span class="st">&quot;groups&quot;</span>)  <span class="co"># explicit trigger</span></span></code></pre></div>
+</div>
+<div id="overwrite-policy" class="section level3">
+<h3>Overwrite policy</h3>
+<ul>
+<li>Overwriting a result <strong>before</strong> downstream stages
+materialize is allowed; standings recalculate automatically.</li>
+<li>Overwriting a result <strong>after</strong> downstream
+materialization is blocked with an error that identifies the blocking
+downstream stage ID.</li>
+<li>Use <code>teardown()</code> to un-materialize downstream stages and
+unlock the upstream result for editing.</li>
+</ul>
+<hr />
+</div>
+</div>
+<div id="inspect-state" class="section level2">
+<h2>5) Inspect state</h2>
+<p>All inspection functions return plain data frames or scalar
+values.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># ── Print ───────────────────────────────────────────────────────────────────</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>trn</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="co"># Tournament [2 stages]</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co">#   groups   in_progress   90/120 matches</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#   finals   blocked</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co"># ── Stage overview ──────────────────────────────────────────────────────────</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="fu">stage_status</span>(trn)</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#   stage    status        complete  total  materialized</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#   groups   in_progress         90    120          TRUE</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">#   finals   blocked              0      0         FALSE</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co"># ── Matches ─────────────────────────────────────────────────────────────────</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="fu">matches</span>(trn)                           <span class="co"># all stages, pending (default)</span></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="fu">matches</span>(trn, <span class="st">&quot;groups&quot;</span>)                 <span class="co"># one stage, pending</span></span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a><span class="fu">matches</span>(trn, <span class="st">&quot;groups&quot;</span>, <span class="at">status =</span> <span class="st">&quot;all&quot;</span>) <span class="co"># one stage, all</span></span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a><span class="co"># ── Standings ───────────────────────────────────────────────────────────────</span></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a><span class="fu">standings</span>(trn, <span class="st">&quot;groups&quot;</span>)   <span class="co"># one stage</span></span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a><span class="fu">standings</span>(trn)              <span class="co"># all stages</span></span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a></span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co"># ── Outcomes ────────────────────────────────────────────────────────────────</span></span>
+<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a><span class="fu">winner</span>(trn)       <span class="co"># tournament winner (NA until complete)</span></span>
+<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a><span class="fu">rankings</span>(trn)     <span class="co"># final placement table</span></span>
+<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a><span class="fu">routing_log</span>(trn)  <span class="co"># transition audit trail</span></span></code></pre></div>
+<hr />
+</div>
+<div id="teardown" class="section level2">
+<h2>6) Teardown</h2>
+<p><code>teardown(trn, stage)</code> un-materializes a stage and all
+downstream dependents, cascading along the DAG. Source-stage results and
+standings are preserved.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">tournament</span>(teams) <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="fu">swiss</span>(<span class="st">&quot;open&quot;</span>, <span class="at">rounds =</span> <span class="dv">5</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;top_cut&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co"># ... enter all open results, top_cut materializes automatically ...</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co"># Decide to revise an open result:</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">teardown</span>(trn, <span class="st">&quot;top_cut&quot;</span>)     <span class="co"># un-materializes top_cut</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">result</span>(trn, <span class="st">&quot;open&quot;</span>, <span class="at">match =</span> <span class="dv">3</span>, <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>))  <span class="co"># overwrite now allowed</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co"># top_cut will re-materialize when open is completed again.</span></span></code></pre></div>
+<p>After teardown, torn-down stages revert to <code>&quot;blocked&quot;</code> in
+<code>stage_status()</code>.</p>
+<hr />
+</div>
+<div id="full-lifecycle-example" class="section level2">
+<h2>7) Full lifecycle example</h2>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">library</span>(bracketeer)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>teams <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="st">&quot;Team&quot;</span>, LETTERS[<span class="dv">1</span><span class="sc">:</span><span class="dv">16</span>])</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="co"># ── Define ────────────────────────────────────────────────────────────────────</span></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>trn <span class="ot">&lt;-</span> <span class="fu">tournament</span>(teams) <span class="sc">|&gt;</span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>  <span class="fu">swiss</span>(<span class="st">&quot;open&quot;</span>, <span class="at">rounds =</span> <span class="dv">5</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>  <span class="fu">single_elim</span>(<span class="st">&quot;top_cut&quot;</span>, <span class="at">take =</span> <span class="fu">top_n</span>(<span class="dv">8</span>))</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co"># ── Enter results ─────────────────────────────────────────────────────────────</span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>open_ms <span class="ot">&lt;-</span> <span class="fu">matches</span>(trn, <span class="st">&quot;open&quot;</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(open_ms))) {</span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a>  trn <span class="ot">&lt;-</span> trn <span class="sc">|&gt;</span> <span class="fu">result</span>(<span class="st">&quot;open&quot;</span>, <span class="at">match =</span> open_ms<span class="sc">$</span>id[i], <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>))</span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a>}</span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a></span>
+<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a><span class="co"># top_cut auto-materialized after final open result.</span></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a></span>
+<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a><span class="co"># ── Inspect ───────────────────────────────────────────────────────────────────</span></span>
+<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a><span class="fu">stage_status</span>(trn)</span>
+<span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a><span class="fu">matches</span>(trn, <span class="st">&quot;top_cut&quot;</span>)</span>
+<span id="cb14-22"><a href="#cb14-22" tabindex="-1"></a><span class="fu">standings</span>(trn, <span class="st">&quot;open&quot;</span>)</span>
+<span id="cb14-23"><a href="#cb14-23" tabindex="-1"></a></span>
+<span id="cb14-24"><a href="#cb14-24" tabindex="-1"></a><span class="co"># ── Run top_cut ───────────────────────────────────────────────────────────────</span></span>
+<span id="cb14-25"><a href="#cb14-25" tabindex="-1"></a>cut_ms <span class="ot">&lt;-</span> <span class="fu">matches</span>(trn, <span class="st">&quot;top_cut&quot;</span>)</span>
+<span id="cb14-26"><a href="#cb14-26" tabindex="-1"></a></span>
+<span id="cb14-27"><a href="#cb14-27" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(cut_ms))) {</span>
+<span id="cb14-28"><a href="#cb14-28" tabindex="-1"></a>  trn <span class="ot">&lt;-</span> trn <span class="sc">|&gt;</span> <span class="fu">result</span>(<span class="st">&quot;top_cut&quot;</span>, <span class="at">match =</span> cut_ms<span class="sc">$</span>id[i], <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>))</span>
+<span id="cb14-29"><a href="#cb14-29" tabindex="-1"></a>}</span>
+<span id="cb14-30"><a href="#cb14-30" tabindex="-1"></a></span>
+<span id="cb14-31"><a href="#cb14-31" tabindex="-1"></a><span class="co"># ── Outcomes ──────────────────────────────────────────────────────────────────</span></span>
+<span id="cb14-32"><a href="#cb14-32" tabindex="-1"></a><span class="fu">winner</span>(trn)</span>
+<span id="cb14-33"><a href="#cb14-33" tabindex="-1"></a><span class="fu">rankings</span>(trn)</span>
+<span id="cb14-34"><a href="#cb14-34" tabindex="-1"></a><span class="fu">routing_log</span>(trn)</span></code></pre></div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
